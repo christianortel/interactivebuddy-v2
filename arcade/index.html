@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Buddy Lab 2026</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1><span data-art="logo"></span><span class="wordmark">BUDDY <i>LAB</i></span></h1>
+  <div class="top-controls">
+    <div id="wallet" title="Credits earned from experiments"><span data-art="coin"></span><b id="credits">0</b></div>
+    <button data-icon="shirt" data-panel="skins" title="Skins (C)" aria-label="Skins"><span>Skins</span></button>
+    <button data-icon="box" data-panel="rooms" title="Rooms (V)" aria-label="Rooms"><span>Rooms</span></button>
+    <div class="rule"></div>
+    <button class="square" id="audio" data-icon="volume" title="Mute sound (M)" aria-label="Mute sound"></button>
+    <button class="square" id="reset" data-icon="reset" title="Reset room (R)" aria-label="Reset room"></button>
+    <button class="square" data-icon="pause" data-panel="pause" title="Pause (Space)" aria-label="Pause"></button>
+  </div>
+</header>
+<main>
+  <canvas id="world" aria-label="Play area. Drag Buddy to throw, or pick a tool below and click in the room."></canvas>
+  <button id="experiments" data-panel="tricks" title="Discover combinations (D)" aria-label="Discoveries">
+    <span data-icon="cup"></span><span class="ex-title">Discoveries</span><b id="count">0 / 8</b><span data-icon="right"></span>
+  </button>
+  <div id="combo" hidden></div>
+  <div id="toast" hidden role="status"></div>
+</main>
+<footer>
+  <div class="tray">
+    <div class="readout">
+      <div id="hint"><span data-icon="mouse"></span><span id="instruction" aria-live="polite"></span></div>
+      <button id="slo" aria-pressed="false" title="Toggle slow motion (S)"><span data-icon="clock"></span>Slow-mo</button>
+    </div>
+    <div id="deck">
+      <div id="tools" role="group" aria-label="Tools"></div>
+      <button id="swap" title="Switch tool set (Q)" aria-label="More tools"></button>
+    </div>
+  </div>
+</footer>
+<dialog id="menu" aria-labelledby="panel-title">
+  <div class="modal-head"><h2 id="panel-title"></h2><div id="panel-cash"></div>
+    <button id="close" class="square" aria-label="Close" data-icon="close"></button>
+  </div>
+  <div id="contents"></div>
+</dialog>
+<script src="suits.js"></script>
+<script src="chamber.js"></script>
+<script src="icons.js"></script>
+<script src="lab.js"></script>
+<script src="physics.js"></script>
+<script src="paint.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
