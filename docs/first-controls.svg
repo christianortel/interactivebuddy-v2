@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="328" viewBox="0 0 1100 328" role="img" aria-labelledby="title desc">
+<title id="title">Three controls to try on a fresh save</title>
+<desc id="desc">Select Items then Hand then Open Hand to drag and release. Switch to Objects then Baseballs to throw a ball. Choose Modes then FPS Counter to inspect the frame rate.</desc>
+<rect width="1100" height="328" rx="18" fill="#15231e"/>
+<g font-family="Segoe UI, Arial, sans-serif" fill="#f2fff4">
+<g font-size="16" font-weight="700" letter-spacing="2.4" fill="#b0d8be"><text x="38" y="43">MENU</text><text x="308" y="43">SELECTION</text><text x="664" y="43">TRY IT</text></g>
+<g fill="#243832"><rect x="28" y="63" width="1044" height="70" rx="12"/><rect x="28" y="145" width="1044" height="70" rx="12"/><rect x="28" y="227" width="1044" height="70" rx="12"/></g>
+<g stroke="#b6f29a" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M230 98H268M259 89L268 98 259 107M230 180H268M259 171L268 180 259 189M230 262H268M259 253L268 262 259 271"/></g>
+<g font-size="23"><text x="46" y="106">Items</text><text x="46" y="188">Items</text><text x="46" y="270">Modes</text></g>
+<g font-size="23" font-weight="700" fill="#b6f29a"><text x="308" y="106">Hand  /  Open Hand</text><text x="308" y="188">Objects  /  Baseballs</text><text x="308" y="270">FPS Counter</text></g>
+<g fill="#f7fff8" font-size="22"><text x="664" y="106">Drag a limb and release.</text><text x="664" y="188">Click as you move the pointer.</text><text x="664" y="270">Watch the lower-right corner.</text></g>
+</g></svg>
