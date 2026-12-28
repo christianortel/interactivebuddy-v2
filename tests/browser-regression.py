@@ -32,6 +32,20 @@ def run(url):
         page.on("console", lambda msg: result["errors"].append({"message": msg.text, "location": msg.location}) if msg.type == "error" else None)
         page.on("pageerror", lambda exc: result["errors"].append(str(exc)))
 
+        # Stage each synthetic save separately so the previous scene's autosave
+        # cannot overwrite it between fixture setup and page.reload(). Real
+        # persistence tests do not stage a fixture and read the original save.
+        page.add_init_script(f"""
+            (() => {{
+              if (window !== window.top || !/^https?:$/.test(location.protocol)) return;
+              const key = '{SAVE_KEY}.fixture';
+              const next = sessionStorage.getItem(key);
+              if (next !== null) {{
+                localStorage.setItem('{SAVE_KEY}', next);
+                sessionStorage.removeItem(key);
+              }}
+            }})();
+        """)
         page.goto(url, wait_until="domcontentloaded")
         page.evaluate("localStorage.clear()")
         page.reload(wait_until="networkidle")
@@ -158,7 +172,7 @@ def run(url):
 
         page.evaluate(
             f"""
-            () => localStorage.setItem('{SAVE_KEY}', JSON.stringify({{
+            () => sessionStorage.setItem('{SAVE_KEY}.fixture', JSON.stringify({{
               cash: 432,
               xp: 21,
               unlockedTools: ['hand', 'ball'],
@@ -993,7 +1007,7 @@ def run(url):
 
         page.evaluate(
             f"""
-            () => localStorage.setItem('{SAVE_KEY}', JSON.stringify({{
+            () => sessionStorage.setItem('{SAVE_KEY}.fixture', JSON.stringify({{
               version: 2,
               cash: 3000,
               xp: 0,
@@ -1187,7 +1201,7 @@ def run(url):
 
         page.evaluate(
             f"""
-            () => localStorage.setItem('{SAVE_KEY}', JSON.stringify({{
+            () => sessionStorage.setItem('{SAVE_KEY}.fixture', JSON.stringify({{
               version: 2,
               cash: 5000,
               xp: 0,
@@ -2297,7 +2311,7 @@ def run(url):
 
         page.evaluate(
             f"""
-            () => localStorage.setItem('{SAVE_KEY}', JSON.stringify({{
+            () => sessionStorage.setItem('{SAVE_KEY}.fixture', JSON.stringify({{
               cash: 1000,
               xp: 0,
               unlockedTools: ['hand', 'ball', 'rope', 'water'],
