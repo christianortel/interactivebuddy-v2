@@ -1348,12 +1348,12 @@ def run(url):
         page.click('.tool-button[data-tool="boombox"]')
         before_cash = money_to_int(torso["cash"])
         page.mouse.click(stage_x(torso["x"] + 95), stage_y(torso["y"] + 10))
-        page.wait_for_timeout(950)
-        boombox_effect = page.evaluate(
+        # Sample one live beat before later collisions can change the mood.
+        boombox_effect = page.wait_for_function(
             """
             () => {
               const boxes = window.__buddyLabDebug.state.props.filter((body) => body.label === 'prop_boombox');
-              return {
+              const effect = {
                 boomboxes: boxes.length,
                 activeBoomboxes: window.__buddyLabDebug.state.boomboxes.length,
                 cosmetic: boxes.at(-1)?.plugin?.cosmetic?.type || '',
@@ -1366,9 +1366,12 @@ def run(url):
                 replayHasHappy: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('happy')),
                 replayHasNice: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('nice'))
               };
+              return effect.mood === 'Happy' && effect.musicParticles >= 7 &&
+                effect.torsoSpeed > 0.01 && effect.replayHasBoombox ? effect : false;
             }
-            """
-        )
+            """,
+            timeout=3000,
+        ).json_value()
         assert_true(boombox_effect["boomboxes"] >= 1, "Boombox should place a speaker prop")
         assert_true(boombox_effect["activeBoomboxes"] >= 1, "Boombox should keep a timed active music effect")
         assert_true(boombox_effect["cosmetic"] == "boombox", "Boombox should carry explicit cosmetic metadata")
