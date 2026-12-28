@@ -29,7 +29,7 @@ def run(url):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 1440, "height": 950}, has_touch=True)
-        page.on("console", lambda msg: result["errors"].append(msg.text) if msg.type == "error" else None)
+        page.on("console", lambda msg: result["errors"].append({"message": msg.text, "location": msg.location}) if msg.type == "error" else None)
         page.on("pageerror", lambda exc: result["errors"].append(str(exc)))
 
         page.goto(url, wait_until="domcontentloaded")
@@ -2316,7 +2316,7 @@ def run(url):
 
         browser.close()
 
-    assert_true(not result["errors"], "Console/page errors were reported")
+    assert_true(not result["errors"], f"Console/page errors were reported: {result['errors'][:10]}")
     return result
 
 
