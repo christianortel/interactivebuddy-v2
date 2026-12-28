@@ -1222,6 +1222,28 @@ def run(url):
                 """
             )
 
+        def measure_impulse(event, duration_ms):
+            # Sample motion during the held input. The body can come to rest
+            # between the last impulse and the post-release UI snapshot.
+            return page.evaluate(
+                """
+                ([event, duration]) => new Promise(resolve => {
+                  const { state } = window.__buddyLabDebug;
+                  const started = performance.now();
+                  let peak = 0;
+                  function sample() {
+                    if (state.replayLog.some(entry => entry.text === event)) {
+                      peak = Math.max(peak, Matter.Vector.magnitude(state.torso.velocity));
+                    }
+                    if (performance.now() - started >= duration) resolve(peak);
+                    else requestAnimationFrame(sample);
+                  }
+                  sample();
+                })
+                """,
+                [event, duration_ms],
+            )
+
         tool_effects = {}
 
         torso = center_buddy()
@@ -1933,7 +1955,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 120), stage_y(torso["y"] - 10))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 70), stage_y(torso["y"] - 5), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("spark", 1600)
         page.mouse.up()
         page.wait_for_timeout(60)
         spark_effect = page.evaluate(
@@ -1958,7 +1980,8 @@ def run(url):
         assert_true(spark_effect["replayHasSparkWand"], "Spark Wand should emit the shared sparkWand event")
         assert_true(spark_effect["boltParticles"] >= 1, "Spark Wand should emit cursor-to-buddy bolt particles")
         assert_true(spark_effect["mood"] == "Stunned", "Spark Wand should set stunned mood")
-        assert_true(spark_effect["torsoSpeed"] > 0.05, "Spark Wand should apply a small stun impulse")
+        spark_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(spark_effect["peakTorsoSpeed"] > 0.05, "Spark Wand should apply a small stun impulse")
         assert_true(money_to_int(spark_effect["cash"]) > before_cash, "Spark Wand should score cash")
         assert_true(spark_effect["selected"] == "spark", "Spark Drill challenge should stay selected")
         assert_true("Spark Drill" in spark_effect["summary"] and "Complete" in spark_effect["summary"], "Spark Drill should complete from Spark Wand hooks")
@@ -1981,7 +2004,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 120), stage_y(torso["y"] - 8))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 68), stage_y(torso["y"] - 4), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("frost", 1600)
         page.mouse.up()
         page.wait_for_timeout(60)
         frost_effect = page.evaluate(
@@ -2011,7 +2034,8 @@ def run(url):
         assert_true(frost_effect["frostParticles"] >= 1, "Frost Puff should emit visible frost mist particles")
         assert_true(frost_effect["frostedBodies"] >= 1, "Frost Puff should temporarily mark chilled buddy bodies")
         assert_true(frost_effect["mood"] == "Surprised", "Frost Puff should set surprised mood")
-        assert_true(frost_effect["torsoSpeed"] > 0.02, "Frost Puff should apply a small chill push")
+        frost_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(frost_effect["peakTorsoSpeed"] > 0.02, "Frost Puff should apply a small chill push")
         assert_true(money_to_int(frost_effect["cash"]) > before_cash, "Frost Puff should score cash")
         assert_true(frost_effect["selected"] == "frost", "Frost Test challenge should stay selected")
         assert_true("Frost Test" in frost_effect["summary"] and "Complete" in frost_effect["summary"], "Frost Test should complete from Frost Puff hooks")
@@ -2034,7 +2058,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 125), stage_y(torso["y"] - 6))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 66), stage_y(torso["y"] - 2), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("goo", 1600)
         page.mouse.up()
         page.wait_for_timeout(60)
         goo_effect = page.evaluate(
@@ -2067,7 +2091,8 @@ def run(url):
         assert_true(goo_effect["gooedBodies"] >= 1, "Goo Mist should temporarily mark coated buddy bodies")
         assert_true(goo_effect["lowestFriction"] <= 0.08, "Goo Mist should lower body friction while active")
         assert_true(goo_effect["mood"] == "Curious", "Goo Mist should set curious mood")
-        assert_true(goo_effect["torsoSpeed"] > 0.02, "Goo Mist should apply a small slippery push")
+        goo_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(goo_effect["peakTorsoSpeed"] > 0.02, "Goo Mist should apply a small slippery push")
         assert_true(money_to_int(goo_effect["cash"]) > before_cash, "Goo Mist should score cash")
         assert_true(goo_effect["selected"] == "goo", "Slip Test challenge should stay selected")
         assert_true("Slip Test" in goo_effect["summary"] and "Complete" in goo_effect["summary"], "Slip Test should complete from Goo Mist hooks")
@@ -2090,7 +2115,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 130), stage_y(torso["y"] - 4))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 62), stage_y(torso["y"]), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("pulse", 1600)
         page.mouse.up()
         pulse_effect = page.evaluate(
             """
@@ -2120,7 +2145,8 @@ def run(url):
         assert_true(pulse_effect["pulseParticles"] >= 1, "Pulse Beam should emit visible low-flash particles")
         assert_true(pulse_effect["pulsedBodies"] >= 1, "Pulse Beam should temporarily mark lit buddy bodies")
         assert_true(pulse_effect["mood"] == "Afraid", "Pulse Beam should set afraid mood")
-        assert_true(pulse_effect["torsoSpeed"] > 0.04, "Pulse Beam should apply a steady push")
+        pulse_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(pulse_effect["peakTorsoSpeed"] > 0.04, "Pulse Beam should apply a steady push")
         assert_true(money_to_int(pulse_effect["cash"]) > before_cash, "Pulse Beam should score cash")
         assert_true(pulse_effect["selected"] == "pulse", "Pulse Check challenge should stay selected")
         assert_true("Pulse Check" in pulse_effect["summary"] and "Complete" in pulse_effect["summary"], "Pulse Check should complete from Pulse Beam hooks")
