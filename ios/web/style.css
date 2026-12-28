@@ -1,0 +1,15 @@
+* { box-sizing:border-box; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent }
+html,body { background:#171b1a; margin:0; height:100%; overflow:hidden; overscroll-behavior:none }
+main {
+  position:fixed;
+  inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  display:grid; place-items:center; touch-action:none;
+}
+#stage {
+  position:absolute;
+  width:min(100%,calc((100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px)) * 1.375));
+  aspect-ratio:550 / 400;
+  touch-action:none;
+}
+ruffle-player { width:100%;height:100%;display:block;touch-action:none }
+[role=status] { position:relative; color:#d4d9d6; font:500 16px/1.5 system-ui; text-align:center; padding:1rem; pointer-events:none }

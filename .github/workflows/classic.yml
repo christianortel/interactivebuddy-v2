@@ -1,0 +1,49 @@
+name: Classic iPhone player
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/iphone-original]
+    paths:
+      - .github/workflows/classic.yml
+      - ios/**
+
+permissions:
+  contents: read
+
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - name: Prepare the offline player
+        run: |
+          npm ci --prefix ios --ignore-scripts --no-fund --no-audit
+          node ios/prepare.mjs
+      - name: Build unsigned ARM64 player
+        run: bash ios/checks/build.sh iphoneos
+      - name: Upload unsigned player for local signing
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/Classic-unsigned.ipa
+          archive: false
+          if-no-files-found: error
+      - name: Build the simulator player
+        run: bash ios/checks/build.sh iphonesimulator
+      - name: Verify playback using a generated Flash test frame
+        id: playback
+        timeout-minutes: 18
+        run: bash ios/checks/playback.sh
+      - name: Save the simulator screenshot
+        if: always() && steps.playback.outcome != 'skipped'
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ runner.temp }}/portrait.png
+          archive: false
+          if-no-files-found: warn

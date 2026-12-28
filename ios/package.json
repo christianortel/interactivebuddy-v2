@@ -1,0 +1,8 @@
+{
+  "name": "classic-offline-player",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@ruffle-rs/ruffle": "0.8.0"
+  }
+}
