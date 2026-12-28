@@ -1245,7 +1245,10 @@ def run(url):
                     if (state.replayLog.some(entry => entry.text === event)) {
                       peak = Math.max(peak, Matter.Vector.magnitude(state.torso.velocity));
                     }
-                    if (performance.now() - started >= duration) resolve({ peak, moods: [...moods] });
+                    if (performance.now() - started >= duration) {
+                      // The live log evicts old hits after 18 entries.
+                      resolve({ peak, moods: [...moods], hits: [...seen].map(({text, tags}) => ({text, tags})) });
+                    }
                     else requestAnimationFrame(sample);
                   }
                   sample();
@@ -1929,8 +1932,8 @@ def run(url):
         assert_true("NaN" not in bead_challenge["cash"], "Bead Cannon reward should keep cash finite")
         result["checks"]["beadCannonChallenge"] = bead_challenge
 
-        torso = center_buddy()
         page.click('.tool-button[data-tool="heatcone"]')
+        torso = center_buddy()
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] - 220), stage_y(torso["y"]))
         page.mouse.down()
@@ -1939,14 +1942,15 @@ def run(url):
         page.mouse.up()
         heat_effect = page.evaluate(
             """
-            () => ({
+            hits => ({
               cash: document.querySelector('#cash')?.textContent,
-              replayHasHeat: window.__buddyLabDebug.state.replayLog.some((entry) => entry.text === 'heat'),
+              replayHasHeat: hits.some((entry) => entry.text === 'heat'),
               emberParticles: window.__buddyLabDebug.state.particles.filter((particle) => particle.color === '#ff8d66').length,
               mood: window.__buddyLabDebug.state.mood,
               torsoSpeed: Matter.Vector.magnitude(window.__buddyLabDebug.state.torso.velocity)
             })
-            """
+            """,
+            impulse["hits"],
         )
         assert_true(heat_effect["replayHasHeat"], "Heat Cone should record heat events")
         assert_true(heat_effect["emberParticles"] >= 1, "Heat Cone should emit ember particles")
@@ -1966,8 +1970,8 @@ def run(url):
             }
             """
         )
-        torso = center_buddy()
         page.click('.tool-button[data-tool="sparkwand"]')
+        torso = center_buddy()
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] - 120), stage_y(torso["y"] - 10))
         page.mouse.down()
@@ -1977,12 +1981,12 @@ def run(url):
         page.wait_for_timeout(60)
         spark_effect = page.evaluate(
             """
-            () => {
+            hits => {
               const save = JSON.parse(localStorage.getItem('buddyLab2026.save.v1'));
               return {
                 cash: document.querySelector('#cash')?.textContent,
-                replayHasSpark: window.__buddyLabDebug.state.replayLog.some((entry) => entry.text === 'spark'),
-                replayHasSparkWand: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('sparkWand')),
+                replayHasSpark: hits.some((entry) => entry.text === 'spark'),
+                replayHasSparkWand: hits.some((entry) => entry.tags?.includes('sparkWand')),
                 boltParticles: window.__buddyLabDebug.state.particles.filter((particle) => particle.type === 'bolt' && particle.color === '#f1ff8b').length,
                 mood: window.__buddyLabDebug.state.mood,
                 torsoSpeed: Matter.Vector.magnitude(window.__buddyLabDebug.state.torso.velocity),
@@ -1991,7 +1995,8 @@ def run(url):
                 best: save.challengeBests?.spark?.elapsed
               };
             }
-            """
+            """,
+            impulse["hits"],
         )
         assert_true(spark_effect["replayHasSpark"], "Spark Wand should record spark events")
         assert_true(spark_effect["replayHasSparkWand"], "Spark Wand should emit the shared sparkWand event")
@@ -2015,8 +2020,8 @@ def run(url):
             }
             """
         )
-        torso = center_buddy()
         page.click('.tool-button[data-tool="frostpuff"]')
+        torso = center_buddy()
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] - 120), stage_y(torso["y"] - 8))
         page.mouse.down()
@@ -2026,13 +2031,13 @@ def run(url):
         page.wait_for_timeout(60)
         frost_effect = page.evaluate(
             """
-            () => {
+            hits => {
               const save = JSON.parse(localStorage.getItem('buddyLab2026.save.v1'));
               return {
                 cash: document.querySelector('#cash')?.textContent,
-                replayHasFrost: window.__buddyLabDebug.state.replayLog.some((entry) => entry.text === 'frost'),
-                replayHasFrostPuff: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('frostPuff')),
-                replayHasCold: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('cold')),
+                replayHasFrost: hits.some((entry) => entry.text === 'frost'),
+                replayHasFrostPuff: hits.some((entry) => entry.tags?.includes('frostPuff')),
+                replayHasCold: hits.some((entry) => entry.tags?.includes('cold')),
                 frostParticles: window.__buddyLabDebug.state.particles.filter((particle) => particle.color === '#baf7ff').length,
                 frostedBodies: Matter.Composite.allBodies(window.__buddyLabDebug.state.buddy)
                   .filter((body) => body.plugin?.frostTime > 0).length,
@@ -2043,7 +2048,8 @@ def run(url):
                 best: save.challengeBests?.frost?.elapsed
               };
             }
-            """
+            """,
+            impulse["hits"],
         )
         assert_true(frost_effect["replayHasFrost"], "Frost Puff should record frost events")
         assert_true(frost_effect["replayHasFrostPuff"], "Frost Puff should emit the shared frostPuff event")
@@ -2069,8 +2075,8 @@ def run(url):
             }
             """
         )
-        torso = center_buddy()
         page.click('.tool-button[data-tool="goomist"]')
+        torso = center_buddy()
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] - 125), stage_y(torso["y"] - 6))
         page.mouse.down()
@@ -2080,15 +2086,15 @@ def run(url):
         page.wait_for_timeout(60)
         goo_effect = page.evaluate(
             """
-            () => {
+            hits => {
               const save = JSON.parse(localStorage.getItem('buddyLab2026.save.v1'));
               const gooedBodies = Matter.Composite.allBodies(window.__buddyLabDebug.state.buddy)
                 .filter((body) => body.plugin?.gooTime > 0);
               return {
                 cash: document.querySelector('#cash')?.textContent,
-                replayHasGoo: window.__buddyLabDebug.state.replayLog.some((entry) => entry.text === 'goo'),
-                replayHasGooMist: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('gooMist')),
-                replayHasSlippery: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('slippery')),
+                replayHasGoo: hits.some((entry) => entry.text === 'goo'),
+                replayHasGooMist: hits.some((entry) => entry.tags?.includes('gooMist')),
+                replayHasSlippery: hits.some((entry) => entry.tags?.includes('slippery')),
                 gooParticles: window.__buddyLabDebug.state.particles.filter((particle) => particle.color === '#98f17f').length,
                 gooedBodies: gooedBodies.length,
                 lowestFriction: gooedBodies.length ? Math.min(...gooedBodies.map((body) => body.friction)) : 1,
@@ -2099,7 +2105,8 @@ def run(url):
                 best: save.challengeBests?.goo?.elapsed
               };
             }
-            """
+            """,
+            impulse["hits"],
         )
         assert_true(goo_effect["replayHasGoo"], "Goo Mist should record goo events")
         assert_true(goo_effect["replayHasGooMist"], "Goo Mist should emit the shared gooMist event")
@@ -2126,8 +2133,8 @@ def run(url):
             }
             """
         )
-        torso = center_buddy()
         page.click('.tool-button[data-tool="pulsebeam"]')
+        torso = center_buddy()
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] - 130), stage_y(torso["y"] - 4))
         page.mouse.down()
@@ -2136,15 +2143,15 @@ def run(url):
         page.mouse.up()
         pulse_effect = page.evaluate(
             """
-            () => {
+            hits => {
               const save = JSON.parse(localStorage.getItem('buddyLab2026.save.v1'));
               const pulsedBodies = Matter.Composite.allBodies(window.__buddyLabDebug.state.buddy)
                 .filter((body) => body.plugin?.pulseTime > 0);
               return {
                 cash: document.querySelector('#cash')?.textContent,
-                replayHasPulse: window.__buddyLabDebug.state.replayLog.some((entry) => entry.text === 'pulse'),
-                replayHasPulseBeam: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('pulseBeam')),
-                replayHasLight: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('light')),
+                replayHasPulse: hits.some((entry) => entry.text === 'pulse'),
+                replayHasPulseBeam: hits.some((entry) => entry.tags?.includes('pulseBeam')),
+                replayHasLight: hits.some((entry) => entry.tags?.includes('light')),
                 pulseParticles: window.__buddyLabDebug.state.particles.filter((particle) => particle.color === '#fff27a').length,
                 pulsedBodies: pulsedBodies.length,
                 mood: window.__buddyLabDebug.state.mood,
@@ -2154,7 +2161,8 @@ def run(url):
                 best: save.challengeBests?.pulse?.elapsed
               };
             }
-            """
+            """,
+            impulse["hits"],
         )
         assert_true(pulse_effect["replayHasPulse"], "Pulse Beam should record pulse events")
         assert_true(pulse_effect["replayHasPulseBeam"], "Pulse Beam should emit the shared pulseBeam event")
@@ -2170,8 +2178,8 @@ def run(url):
         assert_true(isinstance(pulse_effect["best"], (int, float)) and pulse_effect["best"] > 0, "Pulse Check best time should be saved")
         tool_effects["pulsebeam"] = pulse_effect
 
-        torso = center_buddy()
         page.click('.tool-button[data-tool="fan"]')
+        torso = center_buddy()
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] - 250), stage_y(torso["y"]))
         page.mouse.down()
@@ -2180,12 +2188,13 @@ def run(url):
         page.mouse.up()
         fan_effect = page.evaluate(
             """
-            () => ({
+            hits => ({
               cash: document.querySelector('#cash')?.textContent,
-              replayHasWind: window.__buddyLabDebug.state.replayLog.some((entry) => entry.text === 'wind'),
+              replayHasWind: hits.some((entry) => entry.text === 'wind'),
               torsoSpeed: Matter.Vector.magnitude(window.__buddyLabDebug.state.torso.velocity)
             })
-            """
+            """,
+            impulse["hits"],
         )
         assert_true(fan_effect["replayHasWind"], "Fan should record wind force when it reaches Buddy")
         fan_effect["peakTorsoSpeed"] = impulse["peak"]
@@ -2193,8 +2202,8 @@ def run(url):
         assert_true(money_to_int(fan_effect["cash"]) > before_cash, "Fan should score cash")
         tool_effects["fan"] = fan_effect
 
-        torso = center_buddy()
         page.click('.tool-button[data-tool="blackhole"]')
+        torso = center_buddy()
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] + 140), stage_y(torso["y"] - 20))
         page.mouse.down()
@@ -2202,13 +2211,14 @@ def run(url):
         page.mouse.up()
         blackhole_effect = page.evaluate(
             """
-            () => ({
+            hits => ({
               cash: document.querySelector('#cash')?.textContent,
-              replayHasGravity: window.__buddyLabDebug.state.replayLog.some((entry) => entry.text === 'gravity'),
+              replayHasGravity: hits.some((entry) => entry.text === 'gravity'),
               mood: window.__buddyLabDebug.state.mood,
               torsoSpeed: Matter.Vector.magnitude(window.__buddyLabDebug.state.torso.velocity)
             })
-            """
+            """,
+            impulse["hits"],
         )
         assert_true(blackhole_effect["replayHasGravity"], "Black Hole should record gravity force")
         assert_true("Afraid" in impulse["moods"], "Black Hole should set an afraid mood")
