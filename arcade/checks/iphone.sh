@@ -7,6 +7,27 @@ mkdir -p "$out"
 
 xcodebuild -version
 project=(-project ios/BuddyLab.xcodeproj -scheme BuddyLab)
+verify_game() {
+  for asset in index.html style.css *.js fonts/*.woff2 fonts/*.LICENSE; do
+    cmp "$asset" "$1/Game/$asset"
+    echo "Verified $asset"
+  done
+}
+
+if [[ ${1:-} == --device ]]; then
+  # Compile for physical iPhone hardware without putting signing identities in CI.
+  xcodebuild "${project[@]}" -destination 'generic/platform=iOS' \
+    -configuration Release -derivedDataPath "$out/DerivedData" CODE_SIGNING_ALLOWED=NO build
+  app="$out/DerivedData/Build/Products/Release-iphoneos/BuddyLab.app"
+  verify_game "$app"
+  xcrun lipo -verify_arch arm64 "$app/BuddyLab"
+  stage=$(mktemp -d "$out/Device.XXXXXX")
+  ditto "$app" "$stage/Payload/BuddyLab.app"
+  ditto -c -k --norsrc --keepParent "$stage/Payload" "$out/BuddyLab-unsigned.ipa"
+  unzip -tq "$out/BuddyLab-unsigned.ipa"
+  exit 0
+fi
+
 # Ask the selected Xcode which simulators can run this scheme, excluding
 # placeholders and unavailable runtimes from other installed Xcode versions.
 destinations=$(xcodebuild "${project[@]}" -showdestinations)
@@ -27,10 +48,7 @@ xcodebuild "${project[@]}" -destination "platform=iOS Simulator,id=$udid" \
   -configuration Debug -derivedDataPath "$out/DerivedData" CODE_SIGNING_ALLOWED=NO build
 
 app="$out/DerivedData/Build/Products/Debug-iphonesimulator/BuddyLab.app"
-for asset in index.html style.css *.js fonts/*.woff2 fonts/*.LICENSE; do
-  cmp "$asset" "$app/Game/$asset"
-  echo "Verified $asset"
-done
+verify_game "$app"
 
 xcrun simctl bootstatus "$udid" -b
 xcrun simctl install "$udid" "$app"
