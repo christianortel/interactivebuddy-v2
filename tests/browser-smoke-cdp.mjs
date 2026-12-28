@@ -6,14 +6,14 @@ import { extname, join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 
 const root = resolve(".");
-const distRoot = resolve(root, "dist");
+const distRoot = resolve(root, "tests/artifacts/legacy");
 const port = Number(process.env.BUDDY_SMOKE_PORT || 5183);
 const debugPort = Number(process.env.BUDDY_CHROME_DEBUG_PORT || 9333);
 const externalCdp = process.env.BUDDY_EXTERNAL_CDP === "1";
 const profileDir = resolve(root, ".chrome-cdp-smoke");
 
 if (!existsSync(join(distRoot, "index.html"))) {
-  throw new Error("dist/index.html is missing. Run npm run build before browser smoke.");
+  throw new Error("Legacy fixture is missing. Run npm run build:legacy-tests before browser smoke.");
 }
 
 async function main() {

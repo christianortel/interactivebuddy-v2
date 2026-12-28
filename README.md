@@ -47,6 +47,8 @@ The earlier Matter.js prototype has a radial tool wheel, missions, a shop and a 
 
 [Stage](tests/baselines/visual/stage.png) · [Shop](tests/baselines/visual/shop.png) · [Skin preview](tests/baselines/visual/textured-skin.png) · [Buddy Lab branch](https://github.com/christianortel/interactivebuddy-v2/tree/codex/buddy-2026)
 
+Run `npm run build:legacy-tests` before the Buddy Lab static smoke, CDP smoke or Python browser checks. They use `tests/artifacts/legacy/` so the production build in `dist/` stays separate. CI also runs `npm run test:parity` against `dist/`.
+
 The [archived Buddy Lab notes](docs/BUDDY_LAB_HISTORY.md) preserve the original controls, asset pack instructions, regression commands and implementation log. For the legacy prototype, see the [asset pack guide](docs/asset-packs.md) and [Matter.js license](vendor/matter-js.LICENSE).
 
 This is an independent fan project. The original game and its assets belong to their respective owners.

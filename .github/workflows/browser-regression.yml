@@ -44,6 +44,12 @@ jobs:
           npm run test:unit
           ./tests/run-assets.ps1
           npm run test:runtime
+      - name: Test the shipping canvas build
+        run: npm run test:parity
+
+      - name: Build and check the archived Buddy Lab fixture
+        run: |
+          npm run build:legacy-tests
           npm run test:static-smoke
 
       - name: Run CDP browser smoke
