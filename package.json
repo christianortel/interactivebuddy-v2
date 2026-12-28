@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "npm run build && vite preview --configLoader native --host 127.0.0.1 --port 5173",
     "build": "tsc --noEmit && vite build --configLoader native",
+    "build:legacy-tests": "node tests/build-legacy.mjs",
     "preview": "vite preview --configLoader native --host 127.0.0.1",
     "test:unit": "node --experimental-strip-types tests/unit-modules.mjs",
     "test:assets": "powershell -ExecutionPolicy Bypass -File ./tests/run-assets.ps1",
@@ -15,8 +16,8 @@
     "browser:launch-cdp": "powershell -ExecutionPolicy Bypass -File ./tests/launch-cdp-browser.ps1",
     "test:browser-smoke": "powershell -ExecutionPolicy Bypass -File ./tests/run-browser-smoke.ps1",
     "test:browser-smoke:external": "powershell -ExecutionPolicy Bypass -File ./tests/run-browser-smoke-external.ps1",
-    "test:regression": "npm run build && powershell -ExecutionPolicy Bypass -File ./tests/run-regression.ps1",
-    "test:visual": "npm run build && powershell -ExecutionPolicy Bypass -File ./tests/run-regression.ps1 -Visual",
+    "test:regression": "npm run build:legacy-tests && powershell -ExecutionPolicy Bypass -File ./tests/run-regression.ps1",
+    "test:visual": "npm run build:legacy-tests && powershell -ExecutionPolicy Bypass -File ./tests/run-regression.ps1 -Visual",
     "test:parity": "node tests/parity-checks.mjs"
   },
   "devDependencies": {

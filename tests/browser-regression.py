@@ -29,7 +29,7 @@ def run(url):
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         page = browser.new_page(viewport={"width": 1440, "height": 950}, has_touch=True)
-        page.on("console", lambda msg: result["errors"].append(msg.text) if msg.type == "error" else None)
+        page.on("console", lambda msg: result["errors"].append({"message": msg.text, "location": msg.location}) if msg.type == "error" else None)
         page.on("pageerror", lambda exc: result["errors"].append(str(exc)))
 
         page.goto(url, wait_until="domcontentloaded")
@@ -1222,6 +1222,28 @@ def run(url):
                 """
             )
 
+        def measure_impulse(event, duration_ms):
+            # Sample motion after the hit or during the held input. The body can come to rest
+            # between the last impulse and the post-release UI snapshot.
+            return page.evaluate(
+                """
+                ([event, duration]) => new Promise(resolve => {
+                  const { state } = window.__buddyLabDebug;
+                  const started = performance.now();
+                  let peak = 0;
+                  function sample() {
+                    if (state.replayLog.some(entry => entry.text === event)) {
+                      peak = Math.max(peak, Matter.Vector.magnitude(state.torso.velocity));
+                    }
+                    if (performance.now() - started >= duration) resolve(peak);
+                    else requestAnimationFrame(sample);
+                  }
+                  sample();
+                })
+                """,
+                [event, duration_ms],
+            )
+
         tool_effects = {}
 
         torso = center_buddy()
@@ -1281,7 +1303,7 @@ def run(url):
         page.click('.tool-button[data-tool="confetti"]')
         before_cash = money_to_int(torso["cash"])
         page.mouse.click(stage_x(torso["x"] + 115), stage_y(torso["y"] + 5))
-        page.wait_for_timeout(300)
+        peak_speed = measure_impulse("confetti", 300)
         confetti_effect = page.evaluate(
             """
             () => {
@@ -1304,7 +1326,8 @@ def run(url):
         assert_true(confetti_effect["cosmetic"] == "confetti-popper", "Confetti Popper should carry explicit cosmetic metadata")
         assert_true(confetti_effect["confettiParticles"] >= 12, "Confetti Popper should emit visible confetti particles")
         assert_true(confetti_effect["mood"] == "Excited", "Confetti Popper should set excited mood")
-        assert_true(confetti_effect["torsoSpeed"] > 0.02, "Confetti Popper should give Buddy a gentle bump")
+        confetti_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(confetti_effect["peakTorsoSpeed"] > 0.02, "Confetti Popper should give Buddy a gentle bump")
         assert_true(confetti_effect["replayHasConfetti"] and confetti_effect["replayHasHappy"] and confetti_effect["replayHasNice"], "Confetti Popper should record confetti/happy/nice tags")
         assert_true(money_to_int(confetti_effect["cash"]) > before_cash, "Confetti Popper should score cash")
         tool_effects["confetti"] = confetti_effect
@@ -1348,12 +1371,12 @@ def run(url):
         page.click('.tool-button[data-tool="boombox"]')
         before_cash = money_to_int(torso["cash"])
         page.mouse.click(stage_x(torso["x"] + 95), stage_y(torso["y"] + 10))
-        page.wait_for_timeout(950)
-        boombox_effect = page.evaluate(
+        # Sample one live beat before later collisions can change the mood.
+        boombox_effect = page.wait_for_function(
             """
-            () => {
+            beforeCash => {
               const boxes = window.__buddyLabDebug.state.props.filter((body) => body.label === 'prop_boombox');
-              return {
+              const effect = {
                 boomboxes: boxes.length,
                 activeBoomboxes: window.__buddyLabDebug.state.boomboxes.length,
                 cosmetic: boxes.at(-1)?.plugin?.cosmetic?.type || '',
@@ -1366,9 +1389,14 @@ def run(url):
                 replayHasHappy: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('happy')),
                 replayHasNice: window.__buddyLabDebug.state.replayLog.some((entry) => entry.tags?.includes('nice'))
               };
+              return Number(effect.cash?.replace(/[$,]/g, '')) > beforeCash &&
+                effect.mood === 'Happy' && effect.musicParticles >= 7 &&
+                effect.torsoSpeed > 0.01 && effect.replayHasBoombox ? effect : false;
             }
-            """
-        )
+            """,
+            arg=before_cash,
+            timeout=3000,
+        ).json_value()
         assert_true(boombox_effect["boomboxes"] >= 1, "Boombox should place a speaker prop")
         assert_true(boombox_effect["activeBoomboxes"] >= 1, "Boombox should keep a timed active music effect")
         assert_true(boombox_effect["cosmetic"] == "boombox", "Boombox should carry explicit cosmetic metadata")
@@ -1586,7 +1614,7 @@ def run(url):
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] + 18), stage_y(torso["y"] - 1), steps=5)
         page.mouse.up()
-        page.wait_for_timeout(720)
+        peak_speed = measure_impulse("corkHit", 720)
         cork_effect = page.evaluate(
             """
             () => {
@@ -1612,7 +1640,8 @@ def run(url):
         assert_true(cork_effect["replayHasCorkHit"], "Cork Popper should score on hit")
         assert_true(cork_effect["replayHasCorkPopper"], "Cork Popper should emit shared corkPopper tags")
         assert_true(cork_effect["burstParticles"] >= 1, "Cork Popper hit should emit cork particles")
-        assert_true(cork_effect["torsoSpeed"] > 0.05, "Cork Popper should pop Buddy with a small impulse")
+        cork_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(cork_effect["peakTorsoSpeed"] > 0.05, "Cork Popper should pop Buddy with a small impulse")
         assert_true(money_to_int(cork_effect["cash"]) > before_cash, "Cork Popper should score cash")
         tool_effects["corkpopper"] = cork_effect
 
@@ -1634,7 +1663,7 @@ def run(url):
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] + 12), stage_y(torso["y"] - 2), steps=5)
         page.mouse.up()
-        page.wait_for_timeout(720)
+        peak_speed = measure_impulse("plungerHit", 720)
         plunger_effect = page.evaluate(
             """
             () => {
@@ -1666,7 +1695,8 @@ def run(url):
         assert_true(plunger_effect["replayHasPlungerHit"], "Plunger Shot should score on hit")
         assert_true(plunger_effect["replayHasSuction"] and plunger_effect["replayHasPlungerShot"], "Plunger Shot should emit suction and plungerShot tags")
         assert_true(plunger_effect["burstParticles"] >= 1, "Plunger Shot hit should emit suction particles")
-        assert_true(plunger_effect["torsoSpeed"] > 0.05, "Plunger Shot should tug Buddy with a small impulse")
+        plunger_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(plunger_effect["peakTorsoSpeed"] > 0.05, "Plunger Shot should tug Buddy with a small impulse")
         assert_true(money_to_int(plunger_effect["cash"]) > before_cash, "Plunger Shot should score cash")
         tool_effects["plunger"] = plunger_effect
 
@@ -1688,7 +1718,7 @@ def run(url):
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] + 18), stage_y(torso["y"] - 2), steps=5)
         page.mouse.up()
-        page.wait_for_timeout(720)
+        peak_speed = measure_impulse("starHit", 720)
         star_effect = page.evaluate(
             """
             () => {
@@ -1722,7 +1752,8 @@ def run(url):
         assert_true(star_effect["replayHasStarHit"], "Star Launcher should score on hit")
         assert_true(star_effect["replayHasStarShot"] and star_effect["replayHasSpin"], "Star Launcher should emit starShot and spin tags")
         assert_true(star_effect["burstParticles"] >= 1, "Star Launcher hit should emit star particles")
-        assert_true(star_effect["torsoSpeed"] > 0.04, "Star Launcher should bump Buddy with a small impulse")
+        star_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(star_effect["peakTorsoSpeed"] > 0.04, "Star Launcher should bump Buddy with a small impulse")
         assert_true(money_to_int(star_effect["cash"]) > before_cash, "Star Launcher should score cash")
         tool_effects["starshot"] = star_effect
 
@@ -1894,7 +1925,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 220), stage_y(torso["y"]))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 120), stage_y(torso["y"]), steps=2)
-        page.wait_for_timeout(760)
+        peak_speed = measure_impulse("heat", 760)
         page.mouse.up()
         heat_effect = page.evaluate(
             """
@@ -1910,7 +1941,8 @@ def run(url):
         assert_true(heat_effect["replayHasHeat"], "Heat Cone should record heat events")
         assert_true(heat_effect["emberParticles"] >= 1, "Heat Cone should emit ember particles")
         assert_true(heat_effect["mood"] == "Afraid", "Heat Cone should set afraid mood without flash")
-        assert_true(heat_effect["torsoSpeed"] > 0.05, "Heat Cone should apply a small warm push")
+        heat_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(heat_effect["peakTorsoSpeed"] > 0.05, "Heat Cone should apply a small warm push")
         assert_true(money_to_int(heat_effect["cash"]) > before_cash, "Heat Cone should score cash")
         tool_effects["heatcone"] = heat_effect
 
@@ -1930,7 +1962,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 120), stage_y(torso["y"] - 10))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 70), stage_y(torso["y"] - 5), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("spark", 1600)
         page.mouse.up()
         page.wait_for_timeout(60)
         spark_effect = page.evaluate(
@@ -1955,7 +1987,8 @@ def run(url):
         assert_true(spark_effect["replayHasSparkWand"], "Spark Wand should emit the shared sparkWand event")
         assert_true(spark_effect["boltParticles"] >= 1, "Spark Wand should emit cursor-to-buddy bolt particles")
         assert_true(spark_effect["mood"] == "Stunned", "Spark Wand should set stunned mood")
-        assert_true(spark_effect["torsoSpeed"] > 0.05, "Spark Wand should apply a small stun impulse")
+        spark_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(spark_effect["peakTorsoSpeed"] > 0.05, "Spark Wand should apply a small stun impulse")
         assert_true(money_to_int(spark_effect["cash"]) > before_cash, "Spark Wand should score cash")
         assert_true(spark_effect["selected"] == "spark", "Spark Drill challenge should stay selected")
         assert_true("Spark Drill" in spark_effect["summary"] and "Complete" in spark_effect["summary"], "Spark Drill should complete from Spark Wand hooks")
@@ -1978,7 +2011,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 120), stage_y(torso["y"] - 8))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 68), stage_y(torso["y"] - 4), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("frost", 1600)
         page.mouse.up()
         page.wait_for_timeout(60)
         frost_effect = page.evaluate(
@@ -2008,7 +2041,8 @@ def run(url):
         assert_true(frost_effect["frostParticles"] >= 1, "Frost Puff should emit visible frost mist particles")
         assert_true(frost_effect["frostedBodies"] >= 1, "Frost Puff should temporarily mark chilled buddy bodies")
         assert_true(frost_effect["mood"] == "Surprised", "Frost Puff should set surprised mood")
-        assert_true(frost_effect["torsoSpeed"] > 0.02, "Frost Puff should apply a small chill push")
+        frost_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(frost_effect["peakTorsoSpeed"] > 0.02, "Frost Puff should apply a small chill push")
         assert_true(money_to_int(frost_effect["cash"]) > before_cash, "Frost Puff should score cash")
         assert_true(frost_effect["selected"] == "frost", "Frost Test challenge should stay selected")
         assert_true("Frost Test" in frost_effect["summary"] and "Complete" in frost_effect["summary"], "Frost Test should complete from Frost Puff hooks")
@@ -2031,7 +2065,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 125), stage_y(torso["y"] - 6))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 66), stage_y(torso["y"] - 2), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("goo", 1600)
         page.mouse.up()
         page.wait_for_timeout(60)
         goo_effect = page.evaluate(
@@ -2064,7 +2098,8 @@ def run(url):
         assert_true(goo_effect["gooedBodies"] >= 1, "Goo Mist should temporarily mark coated buddy bodies")
         assert_true(goo_effect["lowestFriction"] <= 0.08, "Goo Mist should lower body friction while active")
         assert_true(goo_effect["mood"] == "Curious", "Goo Mist should set curious mood")
-        assert_true(goo_effect["torsoSpeed"] > 0.02, "Goo Mist should apply a small slippery push")
+        goo_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(goo_effect["peakTorsoSpeed"] > 0.02, "Goo Mist should apply a small slippery push")
         assert_true(money_to_int(goo_effect["cash"]) > before_cash, "Goo Mist should score cash")
         assert_true(goo_effect["selected"] == "goo", "Slip Test challenge should stay selected")
         assert_true("Slip Test" in goo_effect["summary"] and "Complete" in goo_effect["summary"], "Slip Test should complete from Goo Mist hooks")
@@ -2087,7 +2122,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 130), stage_y(torso["y"] - 4))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 62), stage_y(torso["y"]), steps=3)
-        page.wait_for_timeout(1600)
+        peak_speed = measure_impulse("pulse", 1600)
         page.mouse.up()
         pulse_effect = page.evaluate(
             """
@@ -2117,7 +2152,8 @@ def run(url):
         assert_true(pulse_effect["pulseParticles"] >= 1, "Pulse Beam should emit visible low-flash particles")
         assert_true(pulse_effect["pulsedBodies"] >= 1, "Pulse Beam should temporarily mark lit buddy bodies")
         assert_true(pulse_effect["mood"] == "Afraid", "Pulse Beam should set afraid mood")
-        assert_true(pulse_effect["torsoSpeed"] > 0.04, "Pulse Beam should apply a steady push")
+        pulse_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(pulse_effect["peakTorsoSpeed"] > 0.04, "Pulse Beam should apply a steady push")
         assert_true(money_to_int(pulse_effect["cash"]) > before_cash, "Pulse Beam should score cash")
         assert_true(pulse_effect["selected"] == "pulse", "Pulse Check challenge should stay selected")
         assert_true("Pulse Check" in pulse_effect["summary"] and "Complete" in pulse_effect["summary"], "Pulse Check should complete from Pulse Beam hooks")
@@ -2130,7 +2166,7 @@ def run(url):
         page.mouse.move(stage_x(torso["x"] - 250), stage_y(torso["y"]))
         page.mouse.down()
         page.mouse.move(stage_x(torso["x"] - 130), stage_y(torso["y"]), steps=2)
-        page.wait_for_timeout(750)
+        peak_speed = measure_impulse("wind", 750)
         page.mouse.up()
         fan_effect = page.evaluate(
             """
@@ -2142,7 +2178,8 @@ def run(url):
             """
         )
         assert_true(fan_effect["replayHasWind"], "Fan should record wind force when it reaches Buddy")
-        assert_true(fan_effect["torsoSpeed"] > 0.1, "Fan should move Buddy")
+        fan_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(fan_effect["peakTorsoSpeed"] > 0.1, "Fan should move Buddy")
         assert_true(money_to_int(fan_effect["cash"]) > before_cash, "Fan should score cash")
         tool_effects["fan"] = fan_effect
 
@@ -2151,7 +2188,7 @@ def run(url):
         before_cash = money_to_int(torso["cash"])
         page.mouse.move(stage_x(torso["x"] + 140), stage_y(torso["y"] - 20))
         page.mouse.down()
-        page.wait_for_timeout(750)
+        peak_speed = measure_impulse("gravity", 750)
         page.mouse.up()
         blackhole_effect = page.evaluate(
             """
@@ -2165,7 +2202,8 @@ def run(url):
         )
         assert_true(blackhole_effect["replayHasGravity"], "Black Hole should record gravity force")
         assert_true(blackhole_effect["mood"] == "Afraid", "Black Hole should set an afraid mood")
-        assert_true(blackhole_effect["torsoSpeed"] > 0.1, "Black Hole should move Buddy")
+        blackhole_effect["peakTorsoSpeed"] = peak_speed
+        assert_true(blackhole_effect["peakTorsoSpeed"] > 0.1, "Black Hole should move Buddy")
         assert_true(money_to_int(blackhole_effect["cash"]) > before_cash, "Black Hole should score cash")
         tool_effects["blackhole"] = blackhole_effect
         result["checks"]["toolEffects"] = tool_effects
@@ -2316,7 +2354,7 @@ def run(url):
 
         browser.close()
 
-    assert_true(not result["errors"], "Console/page errors were reported")
+    assert_true(not result["errors"], f"Console/page errors were reported: {result['errors'][:10]}")
     return result
 
 

@@ -5,9 +5,12 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   browser-regression:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -36,20 +39,28 @@ jobs:
       - name: Run static checks
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           npm run build
           npm run test:unit
-          npm run test:assets
+          ./tests/run-assets.ps1
           npm run test:runtime
+
+      - name: Test the shipping canvas build
+        run: npm run test:parity
+
+      - name: Build and check the archived Buddy Lab fixture
+        run: |
+          npm run build:legacy-tests
           npm run test:static-smoke
 
       - name: Run CDP browser smoke
         shell: pwsh
         run: |
+          $PSNativeCommandUseErrorActionPreference = $true
           $env:BUDDY_CHROME_PATH = node ./tests/resolve-playwright-chromium.mjs
-          npm run test:browser-smoke
+          ./tests/run-browser-smoke.ps1
 
       - name: Run browser regression
         shell: pwsh
         run: |
-          npm run build
           ./tests/run-regression.ps1
