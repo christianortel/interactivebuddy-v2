@@ -38,15 +38,20 @@
       preferredRenderer:'canvas', openUrlMode:'deny', allowNetworking:'internal', allowScriptAccess:false
     }
   };
-  let game, suspended=false;
+  let game, suspended=false, releaseTouch=null;
   function activity(hidden) {
     suspended=hidden;
     if(!game)return;
-    if(hidden) game.pause();
-    else game.play();
+    if(hidden) {
+      releaseTouch?.();
+      game.suspend();
+    }
+    else game.resume();
   }
   window.addEventListener('buddy:background',()=>activity(true));
   window.addEventListener('buddy:foreground',()=>activity(false));
+  window.addEventListener('resize',()=>releaseTouch?.());
+  window.addEventListener('blur',()=>releaseTouch?.());
   document.addEventListener('visibilitychange',()=>activity(document.hidden));
   const error = err => {
     console.error(err);
@@ -54,13 +59,61 @@
     status.textContent='Could not load the game. Check the local SWF and reopen the player.';
     status.hidden=false;
   };
+  // Flash drop-downs wait for mouse rollover. Keep a virtual mouse over the
+  // last tapped row after the finger lifts so its submenu remains reachable.
+  function touchMouse(player) {
+    const shadow = player.shadowRoot;
+    if (!shadow) return;
+    let down = null, started = 0, releaseTimer;
+    function relay(event) {
+      if(event.pointerType !== 'touch' || event.target.tagName !== 'CANVAS')return;
+      event.stopImmediatePropagation();
+      if(!event.isPrimary)return;
+      const {pointerId,clientX,clientY,target,type}=event;
+      const send=(name,buttons) => target.dispatchEvent(new PointerEvent(name,{
+        pointerType:'mouse',pointerId,clientX,clientY,isPrimary:true,buttons,
+        button:name==='pointermove'?-1:0,bubbles:true,cancelable:true,composed:true
+      }));
+      const lift=() => {
+        clearTimeout(releaseTimer);
+        down=null;
+        releaseTouch=null;
+        send('pointerup',0);
+        send('pointermove',0);
+      };
+      if(type==='pointerdown') {
+        releaseTouch?.();
+        down=pointerId;
+        started=performance.now();
+        releaseTouch=lift;
+        send('pointermove',0);
+        send('pointerdown',1);
+      } else if(down===pointerId && type==='pointermove') {
+        started=-Infinity;
+        releaseTouch=lift;
+        send('pointermove',1);
+      } else if(down===pointerId && type==='pointerup') {
+        // The movie polls the mouse at 40 fps. A very short tap can otherwise
+        // begin and end between ticks. Never delay a drag or an interruption.
+        const remaining=60-(performance.now()-started);
+        if(remaining>0) releaseTimer=setTimeout(lift,remaining);
+        else lift();
+      } else if(down===pointerId && type==='pointercancel') {
+        lift();
+      }
+    }
+    for(const type of ['pointerdown','pointermove','pointerup','pointercancel','pointerout','pointerleave']) {
+      shadow.addEventListener(type,relay,true);
+    }
+  }
   async function play(data) {
     const player=window.RufflePlayer.newest().createPlayer();
     document.querySelector('#stage').replaceChildren(player);
+    touchMouse(player);
     game=player.ruffle();
     await game.load({data,swfFileName:'game.swf'});
     document.querySelector('[role=status]').hidden=true;
-    if(suspended)game.pause();
+    if(suspended)game.suspend();
   }
   // A local file opened by the native app arrives directly from the document picker.
   window.playMovie = base64 => play(bytes(base64));
