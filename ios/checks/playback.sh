@@ -16,7 +16,6 @@ xxd -r -p > "$app/game.swf" <<'HEX'
 4000 0000
 HEX
 
-xcrun swiftc ios/checks/check-frame.swift -o "$RUNNER_TEMP/check-frame"
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
 devices = json.load(sys.stdin)["devices"]
@@ -40,7 +39,7 @@ for attempt in {1..40}; do
 done
 for attempt in {1..20}; do
   sleep 3
-  if xcrun simctl io "$device" screenshot "$frame" && "$RUNNER_TEMP/check-frame" "$frame"; then
+  if xcrun simctl io "$device" screenshot --type=png "$frame" && node ios/checks/check-frame.mjs "$frame"; then
     exit 0
   fi
 done

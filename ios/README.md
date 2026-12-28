@@ -21,7 +21,7 @@ The GitHub workflow produces an unsigned ARM64 player. An unsigned IPA requires 
 
 ## Controls
 
-Tap menus and tap a category to reveal the next column. For example, choose **Items → Objects → Baseballs**. Tap in the room or drag and release to throw. With **Open Hand**, drag Buddy directly. The player pauses during app interruptions. You can use a connected keyboard for the original game's keyboard shortcuts.
+Tap menus and tap a category to reveal the next column. For example, choose **Items → Objects → Baseballs**. Drag to aim and lift your finger to throw. The player pauses during app interruptions. A connected keyboard is useful for the original game's keyboard shortcuts.
 
 ## Prepare a fresh source checkout
 

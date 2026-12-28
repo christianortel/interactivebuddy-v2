@@ -4,5 +4,8 @@
   "type": "module",
   "dependencies": {
     "@ruffle-rs/ruffle": "0.8.0"
+  },
+  "devDependencies": {
+    "pngjs": "7.0.0"
   }
 }
