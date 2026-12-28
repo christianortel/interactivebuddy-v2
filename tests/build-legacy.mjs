@@ -5,17 +5,18 @@ import { resolve } from "node:path";
 import { build } from "vite";
 import config from "../vite.config.js";
 
-const outDir = resolve("tests/artifacts/legacy");
+const fixture = process.argv.includes("--sandbox") ? "sandbox" : "legacy";
+const outDir = resolve("tests/artifacts", fixture);
 await build({
   ...config,
   configFile: false,
   build: {
     ...config.build,
     outDir,
-    rollupOptions: { input: { index: resolve("legacy.html") } }
+    rollupOptions: { input: { index: resolve(fixture + ".html") } }
   }
 });
-await rename(resolve(outDir, "legacy.html"), resolve(outDir, "index.html"));
+await rename(resolve(outDir, fixture + ".html"), resolve(outDir, "index.html"));
 
 // A clean checkout has no optional private packs. Serve a valid empty
 // manifest so that every request, including this one, must succeed.

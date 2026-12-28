@@ -45,7 +45,10 @@ jobs:
           ./tests/run-assets.ps1
           npm run test:runtime
 
-      - name: Test the shipping canvas build
+      - name: Test the desktop player with a generated Flash frame
+        run: npm run test:classic
+
+      - name: Check the earlier browser sandbox separately
         run: npm run test:parity
 
       - name: Build and check the archived Buddy Lab fixture

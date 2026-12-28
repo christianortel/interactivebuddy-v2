@@ -47,7 +47,7 @@ try {
   });
 
   // T-BOOT
-  await page.goto(`http://127.0.0.1:${PORT}/dist/index.html`);
+  await page.goto(`http://127.0.0.1:${PORT}/tests/artifacts/sandbox/index.html`);
   await page.waitForFunction(() => Boolean(window.__ibParity), null, { timeout: 15000 });
   await page.waitForTimeout(400);
   if (pageErrors.length > 0) failures.push(`T-BOOT page errors: ${pageErrors.join("; ")}`);

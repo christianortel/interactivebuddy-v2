@@ -1,54 +1,32 @@
-# Interactive Buddy v2
+# Interactive Buddy · Desktop
 
-An in-progress browser physics sandbox inspired by the Flash game. Drag a ragdoll, toss a baseball across the room and switch tools from the top menu. The current build runs in a 550 × 400 canvas that scales to fit the window.
+Play the original **Interactive Buddy v1.02** by Shock Value on your computer. This project runs your own Flash file in [Ruffle](https://ruffle.rs/). The file supplies the menus, physics, skins, effects, tools, stores and progression. The game runs on its original 550 × 400 stage at 40 fps.
 
-[Run the current build](#run-the-current-build) · [See the earlier Buddy Lab prototype](#buddy-lab-2026) · [Implementation status](docs/PARITY_MATRIX.md)
+## Windows
 
-![Current controls. Under Items, choose Hand then Open Hand to drag, or Objects then Baseballs to throw. Modes includes an FPS Counter.](docs/first-controls.svg)
+Double-click [Play Interactive Buddy.cmd](Play%20Interactive%20Buddy.cmd). The launcher uses the original Windows installation under `%USERPROFILE%\Saved Games\Interactive Buddy`, including the existing save folder. It opens an 1100 × 800 window with the game in its original proportions.
 
-## Run the current build
+On a new PC, put Ruffle Desktop on your PATH and place your own file at `reference\private\interactive-buddy-v1.02.swf`. The launcher also recognizes `Player\ruffle.exe` and `Player\Interactive Buddy.swf` in the installation folder.
 
-Install a current Node.js 22 release with npm. From the repository root, run the following commands.
+## Browser
+
+With Node.js 22 and npm installed, run
 
 ```sh
 npm ci
 npm run dev
 ```
 
-This [development command](package.json) builds the project first, then serves the output with Vite preview. Open the URL it prints, usually [127.0.0.1:5173](http://127.0.0.1:5173/). After editing the source, rebuild with `npm run build` and serve `dist/` with `npm run preview`.
+Open the local address printed by Vite and click **Choose game**. Select your own .swf file once. The browser remembers it locally when storage is available. Return to the same address to keep playing. To choose a different file, open the address with `?choose` at the end.
 
-### First minute in the room
+The browser and Windows launcher have separate saves. The Git repository and browser distribution contain no game file or saved progress. [Version details](reference/TARGET_BUILD.md) identify the local v1.02 file. Playback depends on Ruffle's Flash support.
 
-1. Choose **Items → Hand → Open Hand**. Grab a limb, move the pointer and release. Compare a slow drag with a quick flick.
-2. Select **Items → Objects → Baseballs**. Move the pointer across the room as you click to change the ball’s starting velocity.
-3. Select **Modes → FPS Counter**. The counter appears in the lower-right corner. Reload the same URL and check that the selected item and mode persisted.
+## Verification
 
-A fresh save starts with Open Hand and zero cash. Tools, purchases and active modes use [browser storage](src/parity/save.ts). Changing the host or port can give you a different save.
+Run `npm run build`, `npx playwright install chromium` and `npm run test:classic`. The test loads a generated Flash frame, checks its size and color, reloads the page and detects requests outside the local server.
 
-### What is implemented
+## Earlier projects
 
-[The canvas entry point](index.html) loads the [TypeScript runtime](src/parity/main.ts). It handles pointer input, physics, menus and local saves. Some behavior is still being tuned. A clean checkout can show placeholder graphics when private assets are absent. The [status matrix](docs/PARITY_MATRIX.md) distinguishes implemented features from verified ones. The [gap ledger](docs/GAP_LEDGER.md) tracks outstanding work.
+The [browser sandbox](sandbox.html) and [Buddy Lab](legacy.html) are preserved as development fixtures. Their checks use `npm run test:parity` and `npm run build:legacy-tests` respectively. They build under `tests/artifacts`, separate from the desktop player in `dist`. The [earlier development notes](https://github.com/christianortel/interactivebuddy-v2/blob/55e4fb6004879db6472fd7e8ee3bebeac24515ef/README.md) cover those experiments.
 
-For the [browser checks](tests/parity-checks.mjs), build the app and install Playwright’s Chromium browser first.
-
-```sh
-npm run build
-npx playwright install chromium
-npm run test:parity
-```
-
-The checks cover startup, a fixed scoring case and requests leaving localhost. See the [test plan](docs/TEST_PLAN.md) for wider coverage.
-
-## Buddy Lab 2026
-
-The earlier Matter.js prototype has a radial tool wheel, missions, a shop and a replay bar. The screenshot below comes from its visual tests. The [current Vite build](vite.config.js) excludes [legacy.html](legacy.html).
-
-![Earlier Buddy Lab prototype with the tool wheel open, missions and shop on the right, and the tool rail below](tests/baselines/visual/radial-wheel.png)
-
-[Stage](tests/baselines/visual/stage.png) · [Shop](tests/baselines/visual/shop.png) · [Skin preview](tests/baselines/visual/textured-skin.png) · [Buddy Lab branch](https://github.com/christianortel/interactivebuddy-v2/tree/codex/buddy-2026)
-
-Run `npm run build:legacy-tests` before the Buddy Lab static smoke, CDP smoke or Python browser checks. They use `tests/artifacts/legacy/` so the production build in `dist/` stays separate. CI also runs `npm run test:parity` against `dist/`.
-
-The [archived Buddy Lab notes](docs/BUDDY_LAB_HISTORY.md) preserve the original controls, asset pack instructions, regression commands and implementation log. For the legacy prototype, see the [asset pack guide](docs/asset-packs.md) and [Matter.js license](vendor/matter-js.LICENSE).
-
-This is an independent fan project. The original game and its assets belong to their respective owners.
+This is an independent player. Interactive Buddy and its assets belong to their respective owners.

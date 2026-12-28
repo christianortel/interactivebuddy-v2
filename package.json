@@ -1,5 +1,5 @@
 {
-  "name": "buddy-lab-clean-room",
+  "name": "interactivebuddy-desktop",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -18,10 +18,11 @@
     "test:browser-smoke:external": "powershell -ExecutionPolicy Bypass -File ./tests/run-browser-smoke-external.ps1",
     "test:regression": "npm run build:legacy-tests && powershell -ExecutionPolicy Bypass -File ./tests/run-regression.ps1",
     "test:visual": "npm run build:legacy-tests && powershell -ExecutionPolicy Bypass -File ./tests/run-regression.ps1 -Visual",
-    "test:parity": "node tests/parity-checks.mjs"
+    "test:classic": "node tests/classic-player.mjs",
+    "test:parity": "node tests/build-legacy.mjs --sandbox && node tests/parity-checks.mjs"
   },
   "devDependencies": {
-    "@ruffle-rs/ruffle": "^0.4.0-nightly.2026.7.2",
+    "@ruffle-rs/ruffle": "0.8.0",
     "@types/node": "^25.6.0",
     "playwright": "^1.59.1",
     "typescript": "^5.9.3",

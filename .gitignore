@@ -40,6 +40,9 @@ assets/private/*
 
 # Reference private lane (never commit the original game file)
 reference/private/
+*.swf
+*.sol
+debug.log
 
 # Reference captures stay local (derived from the reference artifact)
 reference/screens/*
