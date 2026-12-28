@@ -7,7 +7,7 @@ import { extname, join, relative, resolve } from "node:path";
 import { CHALLENGE_MODES, MISSION_POOL, TOOL_DEFS, TOOL_EFFECT_AUDIT } from "../js/content.js";
 
 const root = resolve(".");
-const distRoot = join(root, "dist");
+const distRoot = join(root, "tests/artifacts/legacy");
 const port = Number(process.env.BUDDY_STATIC_SMOKE_PORT || 5193);
 const requiredDomIds = [
   "world",
@@ -33,7 +33,7 @@ const requiredDomIds = [
 ];
 
 if (!existsSync(join(distRoot, "index.html"))) {
-  throw new Error("dist/index.html is missing. Run npm run build before static smoke.");
+  throw new Error("Legacy fixture is missing. Run npm run build:legacy-tests before static smoke.");
 }
 
 const html = await readText("index.html");

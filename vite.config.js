@@ -30,11 +30,14 @@ export default defineConfig({
 });
 
 function copyOfflineRuntimeAssets() {
+  let dist;
   return {
     name: "copy-offline-runtime-assets",
+    configResolved(config) {
+      dist = resolve(config.root, config.build.outDir);
+    },
     closeBundle() {
       const root = process.cwd();
-      const dist = resolve(root, "dist");
       for (const folder of ["assets/packs", "assets/private", "vendor"]) {
         const source = resolve(root, folder);
         const target = resolve(dist, folder);

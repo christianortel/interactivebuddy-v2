@@ -39,10 +39,10 @@ function Resolve-Executable {
 }
 
 $pythonExe = Resolve-Executable -Name "python" -Fallbacks @(
-  (Join-Path $env:USERPROFILE ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe")
+  (Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe")
 )
 $nodeExe = Resolve-Executable -Name "node" -Fallbacks @(
-  (Join-Path $env:USERPROFILE ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe")
+  (Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe")
 )
 $localBrowserPath = Join-Path $root ".playwright-browsers"
 if (Test-Path $localBrowserPath) {
@@ -76,11 +76,15 @@ function Wait-ForServer {
 
 try {
   if (-not $NoServer) {
+    $fixture = Join-Path $root "tests/artifacts/legacy"
+    if (-not (Test-Path (Join-Path $fixture "index.html"))) {
+      throw "Run npm run build:legacy-tests before browser regression."
+    }
     $viteScript = Join-Path $root "node_modules/vite/bin/vite.js"
-    $arguments = @($viteScript, "preview", "--configLoader", "native", "--host", $HostName, "--port", "$Port")
+    $arguments = @($viteScript, "preview", "--outDir", "tests/artifacts/legacy", "--configLoader", "native", "--host", $HostName, "--port", "$Port")
     $serverFile = $nodeExe
     if (-not (Test-Path $viteScript)) {
-      $arguments = @("-m", "http.server", "$Port", "--bind", $HostName)
+      $arguments = @("-m", "http.server", "$Port", "--bind", $HostName, "--directory", "tests/artifacts/legacy")
       $serverFile = $pythonExe
     }
     if ($IsWindows -or $env:OS -eq "Windows_NT") {
