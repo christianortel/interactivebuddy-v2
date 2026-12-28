@@ -21,7 +21,7 @@ function Resolve-Executable {
 }
 
 $pythonExe = Resolve-Executable -Name "python" -Fallbacks @(
-  (Join-Path $env:USERPROFILE ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe")
+  (Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe")
 )
 
 & $pythonExe (Join-Path $root "tests/validate-asset-packs.py") --root $root

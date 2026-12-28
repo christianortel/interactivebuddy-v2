@@ -39,10 +39,10 @@ function Resolve-Executable {
 }
 
 $pythonExe = Resolve-Executable -Name "python" -Fallbacks @(
-  (Join-Path $env:USERPROFILE ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe")
+  (Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe")
 )
 $nodeExe = Resolve-Executable -Name "node" -Fallbacks @(
-  (Join-Path $env:USERPROFILE ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe")
+  (Join-Path $HOME ".cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin/node.exe")
 )
 $localBrowserPath = Join-Path $root ".playwright-browsers"
 if (Test-Path $localBrowserPath) {
