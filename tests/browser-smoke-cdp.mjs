@@ -86,6 +86,18 @@ try {
 
   await evaluate(cdp, `(() => {
     const state = window.__buddyLabDebug.state;
+    // Effects expire in milliseconds and the replay log only retains 18 entries.
+    // Observe the real outputs throughout the sequence, including held tools.
+    const seen = window.__smokeObservations = { particles: new Set(), replay: new Set() };
+    function sample() {
+      for (const particle of state.particles) seen.particles.add(particle.kind);
+      for (const entry of state.replayLog) {
+        seen.replay.add(entry.text);
+        for (const tag of entry.tags ?? []) seen.replay.add(tag);
+      }
+      seen.frame = requestAnimationFrame(sample);
+    }
+    sample();
     state.cash = 99999;
     state.unlockedTools = new Set(${JSON.stringify(initial.toolIds)});
     document.querySelectorAll('.tool-button').forEach((button) => button.classList.remove('tool-button--locked'));
@@ -116,7 +128,10 @@ try {
   const finalState = await evaluate(cdp, `(() => {
     const { state } = window.__buddyLabDebug;
     const byLabel = (label) => state.props.filter((body) => body.label === label);
-    const hasReplay = (text) => state.replayLog.some((entry) => entry.text === text || entry.tags?.includes(text));
+    const seen = window.__smokeObservations;
+    cancelAnimationFrame(seen.frame);
+    delete window.__smokeObservations;
+    const hasReplay = (text) => seen.replay.has(text);
     return {
       props: {
         crate: byLabel('prop_crate').at(-1)?.plugin?.cosmetic?.type || '',
@@ -128,11 +143,11 @@ try {
         treat: byLabel('prop_treat').at(-1)?.plugin?.cosmetic?.type || ''
       },
       particles: {
-        money: state.particles.some((particle) => particle.kind === 'money'),
-        treat: state.particles.some((particle) => particle.kind === 'treat'),
-        vacuum: state.particles.some((particle) => particle.kind === 'vacuum'),
-        repulsor: state.particles.some((particle) => particle.kind === 'repulsor'),
-        magnet: state.particles.some((particle) => particle.kind === 'magnet')
+        money: seen.particles.has('money'),
+        treat: seen.particles.has('treat'),
+        vacuum: seen.particles.has('vacuum'),
+        repulsor: seen.particles.has('repulsor'),
+        magnet: seen.particles.has('magnet')
       },
       replay: {
         crate: hasReplay('crate'),
