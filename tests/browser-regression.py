@@ -1152,15 +1152,31 @@ def run(url):
         wall_recovery = page.evaluate(
             """
             async () => {
-              const { state } = window.__buddyLabDebug;
+              const { state, engine } = window.__buddyLabDebug;
               const bodies = Matter.Composite.allBodies(state.buddy);
+              // Start with a fresh cooldown, independent of the preceding throw.
+              const delay = state.wallRecoveryCooldown - performance.now();
+              if (delay > 0) await new Promise(resolve => setTimeout(resolve, delay));
+              const previous = state.wallRecoveryCooldown;
               Matter.Composite.translate(state.buddy, { x: -1200, y: 0 });
               bodies.forEach((body) => Matter.Body.setVelocity(body, { x: -9, y: 0 }));
               const beforeMinX = Math.min(...bodies.map((body) => body.position.x));
-              await new Promise((resolve) => setTimeout(resolve, 1200));
-              const afterMinX = Math.min(...bodies.map((body) => body.bounds.min.x));
-              const maxSpeed = Math.max(...bodies.map((body) => Matter.Vector.magnitude(body.velocity)));
-              return { beforeMinX, afterMinX, maxSpeed };
+              // Inspect the recovery step itself, before a later bounce or fall.
+              return new Promise((resolve, reject) => {
+                const inspect = () => {
+                  if (state.wallRecoveryCooldown === previous) return;
+                  Matter.Events.off(engine, 'afterUpdate', inspect);
+                  clearTimeout(timer);
+                  const afterMinX = Math.min(...bodies.map((body) => body.bounds.min.x));
+                  const maxSpeed = Math.max(...bodies.map((body) => Matter.Vector.magnitude(body.velocity)));
+                  resolve({ beforeMinX, afterMinX, maxSpeed });
+                };
+                const timer = setTimeout(() => {
+                  Matter.Events.off(engine, 'afterUpdate', inspect);
+                  reject(new Error("No wall recovery during the 1200 ms observation window"));
+                }, 1200);
+                Matter.Events.on(engine, 'afterUpdate', inspect);
+              });
             }
             """
         )
