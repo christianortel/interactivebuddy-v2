@@ -20,6 +20,7 @@ document.querySelectorAll('[data-art]').forEach(el=>el.innerHTML=toolIcon(el.dat
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',glyph(el.dataset.icon)));
 
 const menu=$('#menu'), contents=$('#contents'),combo=$('#combo');
+const touchscreen = matchMedia('(pointer: coarse)');
 let bank=0,toastTimer,prevBalance=save.cash;
 function updateCounters(){
   const credits=save.cash.toLocaleString('en-US');
@@ -37,7 +38,8 @@ function toast(label){
 function selectTool(i,play=true){
   release();bank=i>=8?1:0;tool=TOOLS[i].id;
   canvas.dataset.tool=tool;
-  $('#instruction').textContent=TOOLS[i].hint;
+  const hint=TOOLS[i].hint;
+  $('#instruction').textContent=touchscreen.matches ? hint.replace('Click','Tap').replace('click','tap') : hint;
   if(play){sound('tap');speech=null;}
   const area=$('#tools');
   if(area.dataset.bank!==String(bank)){
@@ -116,10 +118,13 @@ function viewTricks(){
   }
 }
 function viewPause(){
+  const controls=touchscreen.matches
+    ? 'Tap a tool, then tap or hold in the room. Drag Buddy with Grab and lift your finger to throw. More and Back switch tool sets.'
+    : '1–8 &nbsp; Select tool &nbsp; · &nbsp; Q &nbsp; Switch set &nbsp; · &nbsp; S &nbsp; Slow-mo<br>C &nbsp; Skins &nbsp; · &nbsp; V &nbsp; Rooms &nbsp; · &nbsp; D &nbsp; Discoveries<br>R &nbsp; Reset room &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; Space &nbsp; Pause';
   contents.innerHTML='<p>Experiment freely. A new tool in a hit streak earns a bigger bonus.</p>'+
     '<label class="setting">Sound<input class="check" id="sounds" type="checkbox"></label>'+
     '<label class="setting">Reduce motion<input class="check" id="reduce" type="checkbox"></label>'+
-    '<div class="keys">1–8 &nbsp; Select tool &nbsp; · &nbsp; Q &nbsp; Switch set &nbsp; · &nbsp; S &nbsp; Slow-mo<br>C &nbsp; Skins &nbsp; · &nbsp; V &nbsp; Rooms &nbsp; · &nbsp; D &nbsp; Discoveries<br>R &nbsp; Reset room &nbsp; · &nbsp; M &nbsp; Sound &nbsp; · &nbsp; Space &nbsp; Pause</div>'+
+    '<div class="keys">'+controls+'</div>'+
     '<button class="wide primary" id="resume">Resume</button>';
   $('#sounds').checked=!save.mute;$('#sounds').onchange=toggleSound;
   $('#reduce').checked=save.reduced;$('#reduce').onchange=()=>{save.reduced=$('#reduce').checked;shake=0;persist();};
@@ -145,19 +150,29 @@ function placePointer(ev){
   pointer.y=clamp((ev.clientY-rect.top)*H/rect.height,0,FLOOR);
   pointer.inside=true;
 }
+let activePointer=null;
+function endTouch(thrown=false){
+  activePointer=null;
+  release(thrown);
+}
 canvas.onpointerdown=ev=>{
-  if(!ev.isPrimary||ev.button!==0||menu.open)return;
-  canvas.setPointerCapture(ev.pointerId);placePointer(ev);pointer.down=true;
+  if(!ev.isPrimary||ev.button!==0||menu.open||inactive)return;
+  activePointer=ev.pointerId;
+  canvas.setPointerCapture(ev.pointerId);
+  placePointer(ev);pointer.down=true;
   speech=null;fire(pointer.x,pointer.y);
 };
-canvas.onpointermove=ev=>{if(ev.isPrimary)placePointer(ev);};
-canvas.onpointerup=ev=>{if(ev.isPrimary)release(true);};
+canvas.onpointermove=ev=>{
+  if(ev.isPrimary&&(activePointer===ev.pointerId||ev.pointerType==='mouse'&&!pointer.down))placePointer(ev);
+};
+canvas.onpointerup=ev=>{if(ev.pointerId===activePointer)endTouch(true);};
 canvas.onpointerleave=()=>pointer.inside=false;
-canvas.onlostpointercapture=ev=>{if(ev.isPrimary)release();};
-canvas.onpointercancel=()=>release();
+canvas.onlostpointercapture=canvas.onpointercancel=ev=>{if(ev.pointerId===activePointer)endTouch();};
 canvas.oncontextmenu=ev=>ev.preventDefault();
-window.addEventListener('blur',()=>release());
+window.addEventListener('blur',()=>endTouch());
 window.addEventListener('pointerdown',wakeAudio,{capture:true});
+// iOS can interrupt Web Audio for a call and require a fresh touch to resume.
+window.addEventListener('touchend',wakeAudio,{passive:true});
 window.addEventListener('keydown',ev=>{
   if(ev.repeat||ev.altKey||ev.metaKey||ev.ctrlKey)return;
   const k=ev.key.toLowerCase();
@@ -179,15 +194,36 @@ window.addEventListener('keydown',ev=>{
 function sizeWorld(){
   const rect=canvas.getBoundingClientRect(),dpi=Math.min(window.devicePixelRatio||1,2);
   if(!rect.height||!rect.width)return;
-  canvas.width=Math.round(rect.width*dpi);canvas.height=Math.round(rect.height*dpi);
+  const width=Math.round(rect.width*dpi),height=Math.round(rect.height*dpi);
+  if(canvas.width===width&&canvas.height===height&&parts)return;
+  endTouch();pointer.inside=false;
+  canvas.width=width;canvas.height=height;
   resizeWorld(H*rect.width/rect.height);
 }
 sizeWorld();reset();selectTool(0,false);soundLabel();updateCounters();
 new ResizeObserver(()=>{sizeWorld();draw();}).observe(canvas);
 let last=performance.now(),accum=0;
+let inactive=false;
+function updateVisibility(backgrounded){
+  inactive=backgrounded;
+  last=performance.now();
+  if(backgrounded){
+    endTouch();pointer.inside=false;
+    if(savePending)storeNow();
+    if(audio?.state==='running')audio.suspend().catch(()=>{});
+  }else{
+    sizeWorld();
+    if(audio&&!save.mute)wakeAudio();
+  }
+}
+window.addEventListener('buddy:background',()=>updateVisibility(true));
+window.addEventListener('buddy:foreground',()=>updateVisibility(false));
+window.addEventListener('pagehide',()=>updateVisibility(true));
+window.addEventListener('pageshow',()=>updateVisibility(false));
+document.addEventListener('visibilitychange',()=>updateVisibility(document.hidden));
 function frame(now){
   const delta=clamp((now-last)/1000,0,.07);last=now;
-  if(!menu.open&&!document.hidden){
+  if(!menu.open&&!document.hidden&&!inactive){
     accum+=delta*(slow?.32:1);
     while(accum>=DT){step();accum-=DT;}
     combo.hidden=!(chain>1&&time<comboEnd);
