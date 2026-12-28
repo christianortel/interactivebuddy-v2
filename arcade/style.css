@@ -1,16 +1,9 @@
 @font-face{font-family:Nunito;src:url("fonts/Nunito.woff2");font-weight:200 1000}
 @font-face{font-family:Lilita;src:url("fonts/Lilita.woff2")}
 :root{--ink:#192635;--blue:#273a4b;--line:#101b29;--milk:#fffefa;--gold:#ffcd36;--shadow:#9caab3;--panel:#e4ecef;--face:Lilita,Impact,sans-serif}
-:root{
-  --safe-top:env(safe-area-inset-top,0px);
-  --safe-right:env(safe-area-inset-right,0px);
-  --safe-bottom:env(safe-area-inset-bottom,0px);
-  --safe-left:env(safe-area-inset-left,0px);
-}
-*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body{margin:0;overscroll-behavior:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
-body{font:800 16px/1.2 Nunito,'Segoe UI',sans-serif;color:var(--ink);background:var(--ink);height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
-header,main,footer{touch-action:none}
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;overscroll-behavior:none}
+body{font:800 16px/1.2 Nunito,'Segoe UI',sans-serif;color:var(--ink);background:var(--ink);height:100dvh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
 button{font:inherit;cursor:pointer;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;padding:0;border:none;background:none;touch-action:manipulation}
 button:disabled{cursor:default}
 button:focus-visible{outline:3px solid #499eff;outline-offset:3px}
@@ -37,7 +30,7 @@ h1 svg{width:clamp(44px,6.6vh,64px);height:auto;filter:drop-shadow(1px 3px var(-
 #wallet svg,.counter svg{width:31px;height:31px}
 #wallet.ping svg{animation:ping .28s}
 @keyframes ping {50%{transform:translateY(-4px) rotate(45deg) scale(1.15)}}
-main{position:relative;overflow:hidden;min-height:0;min-width:0;margin-inline:var(--safe-left) var(--safe-right);background:#afc3cb}
+main{position:relative;overflow:hidden;min-height:0;background:#afc3cb}
 #world{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #world[data-tool=grab]{cursor:grab}
 #world[data-tool=grab]:active{cursor:grabbing}
@@ -48,7 +41,7 @@ main{position:relative;overflow:hidden;min-height:0;min-width:0;margin-inline:va
 #toast{top:16%;left:50%;transform:translateX(-50%);text-align:center;background:var(--ink);border-radius:18px;color:#fff;margin:0;padding:12px 20px;box-shadow:0 3px var(--line);font-size:20px;animation:fade .2s}
 #combo{right:30px;transform:rotate(4deg);color:#ffdc4a;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill;font-size:34px;filter:drop-shadow(0 3px var(--ink))}
 @keyframes fade{from{opacity:0}}
-footer{position:relative;border-top:3px solid #121f30;box-shadow:inset 0 2px #51677a;background:linear-gradient(#2f465a,#1e3042);padding:0 18px calc(clamp(14px,2.15vh,26px) + var(--safe-bottom))}
+footer{position:relative;border-top:3px solid #121f30;box-shadow:inset 0 2px #51677a;background:linear-gradient(#2f465a,#1e3042);padding:0 18px calc(clamp(14px,2.15vh,26px) + env(safe-area-inset-bottom))}
 .tray{margin:auto;max-width:min(1230px,156vh);width:100%}
 .readout{justify-content:space-between;height:clamp(42px,5.9vh,56px);padding:0 3px;color:#e8f4fa;gap:8px;font-size:15px}
 #hint{gap:8px;font-weight:750}
@@ -68,20 +61,14 @@ footer{position:relative;border-top:3px solid #121f30;box-shadow:inset 0 2px #51
 #swap .dots{display:flex;gap:4px;margin-top:1px}
 .dots i{background:#8093a8;border-radius:4px;width:7px;height:6px}
 .dots .on{background:var(--gold);width:18px}
-dialog{
-  inset:var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
-  width:min(740px,95vw);max-width:calc(100vw - var(--safe-left) - var(--safe-right) - 20px);
-  max-height:min(90dvh,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 32px));
-  overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
-  margin:auto;padding:0;color:var(--ink);border:3px solid var(--ink);border-radius:23px;box-shadow:0 6px #9aacb9,0 9px var(--line),0 22px 50px #111b29a1;background:var(--panel)
-}
+dialog{width:min(740px,95vw);margin:auto;max-height:90dvh;padding:0;color:var(--ink);border:3px solid var(--ink);border-radius:23px;box-shadow:0 6px #9aacb9,0 9px var(--line),0 22px 50px #111b29a1;background:var(--panel);overscroll-behavior:contain}
 dialog[open]{animation:fade .15s ease-out}
-dialog::backdrop{background:#14223796;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+dialog::backdrop{background:#14223796;backdrop-filter:blur(3px)}
 .modal-head{position:sticky;top:0;z-index:1;background:#fffefa;border-bottom:2px solid var(--ink);padding:14px 21px 17px;gap:18px}
 .modal-head h2{margin:0 auto 0 0;font:32px/1 var(--face)}
 #contents{padding:22px 22px 28px}
 #contents p{margin:0 0 14px;font-size:15px}
-#contents .cards{display:grid;gap:17px 13px;grid-template-columns:repeat(3,minmax(0,1fr))}
+#contents .cards{display:grid;gap:17px 13px;grid-template-columns:repeat(3,1fr)}
 .skin,.room{position:relative;flex-direction:column;white-space:normal;padding:8px;gap:3px}
 .skin canvas{width:84px;height:84px}
 .skin strong,.room strong{font-size:18px;font-weight:1000}
@@ -112,76 +99,36 @@ dialog::backdrop{background:#14223796;-webkit-backdrop-filter:blur(3px);backdrop
   #wallet{min-width:78px;font-size:17px;height:36px}
   .tray{max-width:100%}footer{padding-inline:10px}
 }
-/* Keep the game surface and every control clear of the camera and home indicator. */
-@media(max-width:680px),(max-height:560px) and (orientation:landscape){
-  header,footer{padding-inline:calc(var(--safe-left) + 8px) calc(var(--safe-right) + 8px)}
-  header{padding-top:var(--safe-top);height:calc(62px + var(--safe-top))}
-  .top-controls{gap:clamp(4px,1.3vw,8px)}
-  .top-controls button,.top-controls .square,#close{
-    width:44px;height:44px;padding:0;border-radius:11px;
-    box-shadow:0 2px var(--shadow),0 4px var(--line)
-  }
-  .top-controls button span,.rule,#tools small,#hint svg{display:none}
-  .top-controls button svg{width:22px;height:22px}
-  h1{margin-left:3px;gap:4px}
-  .wordmark{font-size:clamp(20px,6vw,26px);line-height:1.15;-webkit-text-stroke-width:3px}
-  #experiments{height:44px;font-size:13px;padding:4px 8px;left:10px;top:10px;gap:5px}
-  #experiments b{font-size:12px;padding:3px 5px}
-  #wallet,.counter{min-width:70px;gap:6px;padding:2px 11px 2px 5px;font-size:16px;margin:0;height:36px}
-  #wallet svg,.counter svg{width:24px;height:24px}
-  #credits,.counter{overflow-wrap:anywhere}
-  #combo{font-size:23px;right:15px;top:19px;-webkit-text-stroke-width:4px}
-  #toast{font-size:16px;padding:9px 12px}
-  .tray{max-width:100%}
-  .readout{font-size:12px;min-height:50px;height:auto;gap:6px}
-  #slo{font-size:12px;padding:0 6px;gap:4px;height:44px;flex:none;box-shadow:none}
-  #contents{padding:12px 10px 18px}
-  #contents .cards{gap:12px 6px}
-  .skin canvas{width:clamp(56px,16vw,75px);height:auto}
-  .skin,.room{padding:5px 3px;min-width:0}
-  .skin strong,.room strong{font-size:14px}
-  .skin small,.room small{font-size:12px;gap:3px}
-  .skin small svg{width:17px;height:17px}
-  .setting{font-size:14px;gap:8px}
-  .setting small{font-size:12px}
-  .setting svg{width:28px;height:28px}
-  .modal-head{padding:8px 10px 12px;gap:6px}
-  .modal-head h2{font-size:26px;line-height:1.15}
-}
 @media(max-width:680px) and (orientation:portrait){
-  /* Separate the balance from the controls so extra digits never push Pause offscreen. */
-  #wallet{
-    position:absolute;top:calc(100% + 17px);right:calc(10px + var(--safe-right));
-    max-width:calc(100% - 200px);height:auto;min-height:36px;pointer-events:none;
-    box-shadow:0 2px 0 #111f2e44
-  }
-  #combo{top:65px}
-  #toast{width:85%;top:max(100px,20%)}
-  #tools{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}
-  #deck{grid-template-columns:minmax(0,1fr) 51px}
-  #tools button{height:clamp(55px,8.5dvh,76px);gap:1px;font-size:clamp(11px,3.4vw,14px);border-radius:11px}
+  header{height:57px;padding:0 8px}h1 svg{display:none}.wordmark{font-size:24px;-webkit-text-stroke:4px}
+  .top-controls{gap:4px}.top-controls button,.top-controls .square{width:32px;height:32px;border-radius:9px;box-shadow:0 2px var(--shadow),0 4px var(--line)}
+  .top-controls button svg{width:19px}
+  #wallet{min-width:53px;gap:5px;padding:2px 7px 2px 2px;font-size:15px;margin-right:1px;height:31px}#wallet svg{width:21px;height:21px}
+  #experiments{font-size:13px;padding:4px 7px;left:10px;top:12px;gap:5px}
+  #experiments b{font-size:12px;padding:3px 5px}
+  #combo{font-size:23px;right:15px;top:19px}
+  #tools{grid-template-columns:repeat(4,1fr);row-gap:10px}
+  #deck{grid-template-columns:1fr 51px}
+  #tools button{height:clamp(55px,8.5dvh,76px);gap:1px;font-size:13px;border-radius:11px}
+  #tools small,#hint svg{display:none}
   #tools button svg{width:clamp(31px,5dvh,42px)}
   #swap{height:100%;font-size:13px;border-radius:12px}
-  footer{padding-bottom:calc(12px + var(--safe-bottom))}
+  .readout{font-size:12px;height:45px}
+  #slo{font-size:12px;padding:4px 6px;gap:3px}
+  #contents{padding:12px 10px 18px}#contents .cards{gap:12px 6px}
+  .skin canvas{width:65px;height:65px}.skin,.room{padding:5px}.skin strong,.room strong{font-size:14px}
+  .setting{font-size:14px;gap:8px}.setting small{font-size:12px}.setting svg{width:28px;height:28px}
+  .modal-head{padding:10px 12px 14px;gap:4px}.modal-head h2{font-size:26px}
+  #toast{width:80%;font-size:16px}
 }
-@media(max-width:460px){h1 [data-art]{display:none}}
-@media(max-width:374px){
-  .wordmark{font-size:18px;white-space:normal;width:59px;line-height:1.03}
-  #wallet,.counter{font-size:14px}
-  .setting .pair{gap:3px}
-}
+@media(max-width:390px){.wordmark{font-size:21px;white-space:normal;width:66px;line-height:.86}h1{margin-left:5px}}
 @media(max-height:560px) and (orientation:landscape){
-  header{height:calc(56px + var(--safe-top))}
-  h1 svg{width:38px}
-  .top-controls{gap:7px}
-  #toast{top:10px;width:min(42%,370px);font-size:14px}
-  .readout{min-height:44px}
-  #slo{background:none}
-  #deck{grid-template-columns:8fr 1fr;gap:6px}
-  #tools button,#swap{height:clamp(50px,15dvh,64px);gap:1px;font-size:clamp(11px,1.6vw,14px);border-radius:9px}
-  #swap .dots{display:none}
-  #tools button svg,#swap svg{width:clamp(28px,8.4dvh,38px);height:auto}
-  footer{padding-bottom:calc(10px + var(--safe-bottom))}
-  #experiments .ex-title{display:none}
+  header{height:44px;padding:0 10px}.top-controls button,.top-controls .square{height:30px;width:34px;padding:0;border-radius:9px;box-shadow:0 2px var(--shadow),0 3px var(--line)}
+  .top-controls button span,h1 svg{display:none}.wordmark{font-size:24px}
+  #wallet{height:29px;min-width:68px;font-size:16px}#wallet svg{width:22px}
+  #experiments{top:9px;left:12px;font-size:12px;padding:2px 6px}
+  .readout{font-size:12px;height:30px}#slo{font-size:12px;padding:1px 5px}
+  #tools button,#swap{height:52px;gap:1px;font-size:11px;border-radius:9px}#tools small,.dots{display:none!important}
+  #tools button svg,#swap svg{width:30px;height:30px}footer{padding-bottom:11px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}

@@ -69,7 +69,7 @@ function wakeAudio(){
     const data=hiss.getChannelData(0);
     for(let i=0;i<data.length;i++)data[i]=rand(-1,1);
   }
-  if(audio.state==='suspended'||audio.state==='interrupted')audio.resume().catch(()=>{});
+  if(audio.state==='suspended')audio.resume().catch(()=>{});
 }
 function tone(from,to,duration,volume=.5,type='sine',delay=0){
   if(!audio||save.mute||audio.state!=='running')return;
